@@ -60,7 +60,7 @@ function documentHtml(isSolutions){
  </style></head><body>${geladenesDatum&&!isSolutions?deckblattHtml():''}<header><h1>${esc(titel)} – ${fragen.length} Fragen</h1><div class="meta">${punkte} Punkte · Erstellt am ${date} · ${isSolutions?'Nur für die Quizleitung':'Name / Team: ___________________________________'}</div></header>${blocks}</body></html>`;
 }
 function printDocument(isSolutions){
- if(!fragen.length)return;if(geladenesDatum&&!isSolutions&&!bildUrl(deckblatt?.bild)){$('status').textContent='Kein Gewinnerbild des vorherigen Pubquiz gefunden. Bitte CMS prüfen.';return;}const popup=window.open('','_blank');if(!popup){$('status').textContent='Pop-up wurde blockiert. Bitte Pop-ups erlauben und erneut klicken.';return;}
+ if(!fragen.length)return;if(geladenesDatum&&!isSolutions&&!bildUrl(deckblatt?.bild)){$('status').textContent='Kein Gewinnerbild für das ausgewählte Pubquiz gefunden. Bitte CMS prüfen.';return;}const popup=window.open('','_blank');if(!popup){$('status').textContent='Pop-up wurde blockiert. Bitte Pop-ups erlauben und erneut klicken.';return;}
  popup.document.open();popup.document.write(documentHtml(isSolutions));popup.document.close();popup.focus();
  const images=[...popup.document.images];const ready=images.map(image=>image.complete?Promise.resolve():new Promise(resolve=>{image.addEventListener('load',resolve,{once:true});image.addEventListener('error',resolve,{once:true});}));
  Promise.race([Promise.all(ready),new Promise(resolve=>setTimeout(resolve,20000))]).then(()=>{
