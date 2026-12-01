@@ -83,7 +83,7 @@ window.addEventListener('message',event=>{
  if(event.source!==window.parent)return;const d=event.data||{};
  if(d.type==='pdfGeneratorStatus')$('status').textContent=String(d.text||'');
  if(d.type==='pdfGeneratorFehler'){busy(false);reset();$('status').textContent='Fehler: '+String(d.text||'Unbekannt');}
- if(d.type==='pdfGeneratorDaten'){busy(false);fragen=Array.isArray(d.fragen)?d.fragen:[];geladenesDatum=angefragtesDatum;deckblatt=d.deckblatt||null;$('questions').disabled=!fragen.length;$('solutions').disabled=!fragen.length;$('status').textContent=fragen.length?`${fragen.length} Fragen bereit. Du kannst beide PDFs speichern.`:'Keine Fragen gefunden.';$('preview').innerHTML=fragen.length?`<strong>Vorschau der ersten 3 Fragen</strong>${themenBloecke(fragen.slice(0,3),q=>`<article><strong>${esc(q.nr)}. ${esc(q.frage)}</strong><div>${img(q.bild)}</div></article>`)}`:'';}
+ if(d.type==='pdfGeneratorDaten'){busy(false);fragen=Array.isArray(d.fragen)?d.fragen:[];geladenesDatum=angefragtesDatum;deckblatt=d.deckblatt||null;$('questions').disabled=!fragen.length;$('solutions').disabled=!fragen.length;$('status').textContent=fragen.length?`${fragen.length} Fragen bereit. Du kannst beide PDFs speichern.`:'Keine Fragen gefunden.';$('preview').innerHTML=fragen.length?`${geladenesDatum?'<div style="border:1px solid #ddd;padding:12px;margin-bottom:20px;text-align:center"><strong>Deckblatt</strong>'+deckblattHtml()+'</div>':''}<strong>Vorschau der ersten 3 Fragen</strong>${themenBloecke(fragen.slice(0,3),q=>`<article><strong>${esc(q.nr)}. ${esc(q.frage)}</strong><div>${img(q.bild)}</div></article>`)}`:'';}
 });
 })();
 </script></body></html>
