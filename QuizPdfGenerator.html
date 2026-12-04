@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Quiz-PDF-Generator</title>
 <style>
-:root{font-family:Arial,Helvetica,sans-serif;color:#1d2939;background:#f4f6fa}*{box-sizing:border-box}body{margin:0;padding:20px}.panel{max-width:960px;margin:auto;background:white;padding:24px;border-radius:14px;box-shadow:0 4px 24px #14213d12}h1{margin:0 0 8px;font-size:25px}.muted{color:#667085}.controls{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0;align-items:center}button,select,input{font:inherit;padding:12px;border-radius:8px}select,input{border:1px solid #98a2b3;background:white}button{background:#175cd3;color:white;border:0;cursor:pointer;font-weight:700}button:disabled{background:#98a2b3;cursor:not-allowed}button.secondary{background:#344054}button.secondary:disabled{background:#98a2b3}#status{min-height:25px;color:#475467}.preview{border-top:1px solid #e4e7ec;padding-top:18px}.preview h2{margin:22px 0 8px;font-size:19px;border-bottom:2px solid #175cd3;padding-bottom:6px}.preview article{border-bottom:1px solid #e4e7ec;padding:14px 0}.preview img{max-width:210px;max-height:140px;object-fit:contain}.hint{font-size:13px;color:#667085}[hidden]{display:none!important}
+:root{font-family:Arial,Helvetica,sans-serif;color:#1d2939;background:#f4f6fa}*{box-sizing:border-box}body{margin:0;padding:20px}.panel{max-width:960px;margin:auto;background:white;padding:24px;border-radius:14px;box-shadow:0 4px 24px #14213d12}h1{margin:0 0 8px;font-size:25px}.muted{color:#667085}.controls{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0;align-items:center}button,select,input{font:inherit;padding:12px;border-radius:8px}select,input{border:1px solid #98a2b3;background:white}button{background:#175cd3;color:white;border:0;cursor:pointer;font-weight:700}button:disabled{background:#98a2b3;cursor:not-allowed}button.secondary{background:#344054}button.secondary:disabled{background:#98a2b3}#status{min-height:25px;color:#475467}.preview{border-top:1px solid #e4e7ec;padding-top:18px}.preview h2{margin:22px 0 8px;font-size:19px;border-bottom:2px solid #175cd3;padding-bottom:6px}.preview article{border-bottom:1px solid #e4e7ec;padding:14px 0}.preview img{max-width:210px;max-height:140px;object-fit:contain}.hint{font-size:13px;color:#667085}[hidden]{display:none!important}#topicRows label{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px;border-bottom:1px solid #ddd}#topicRows input{width:85px}#world label{display:inline-block;margin:6px}#world input{padding:0}
 </style>
 </head>
 <body><div class="panel">
 <h1>Quiz-PDF-Generator</h1>
 <p class="muted">Zufallsquiz mit 40 Fragen oder vollständiges Pubquiz nach Datum. Nur für Administratoren.</p>
 <div class="controls">
-<label for="mode">Quizart</label><select id="mode"><option value="random">Zufallsquiz – 40 Fragen</option><option value="pubquiz">Pubquiz nach Datum</option></select>
+<label for="mode">Quizart</label><select id="mode"><option value="random">Zufallsquiz – 40 Fragen</option><option value="custom">Themen selbst zusammenstellen</option><option value="pubquiz">Pubquiz nach Datum</option></select>
 <label id="dateLabel" hidden>Pubquiz-Datum <input type="date" id="quizDate" value="2026-12-01"></label>
 <label id="drawLabel" hidden>Auslosung <input id="auslosung" value="Die Auslosung für 2026 ist am 21. Januar."></label><button id="create">Quiz erstellen</button>
 <button id="questions" class="secondary" disabled>Quizbogen als PDF speichern</button>
 <button id="solutions" class="secondary" disabled>Lösungsblatt als PDF speichern</button>
 </div>
-<p id="status" role="status">Bereit. Wähle die Quizart und klicke auf „Quiz erstellen“.</p>
+<div id="custom" hidden><div id="topicRows"></div><fieldset id="world" hidden><legend>Weltländer – Filter (keine Auswahl = alle)</legend><div id="regions"></div><div id="types"></div></fieldset><p><strong id="total">0 / 40 Fragen</strong></p></div><p id="status" role="status">Bereit. Wähle die Quizart und klicke auf „Quiz erstellen“.</p>
 <p class="hint">Beim Speichern öffnet sich der Druckdialog. Dort „Als PDF speichern“ wählen. Pop-ups für deine Wix-Seite gegebenenfalls erlauben.</p>
 <div id="preview" class="preview"></div></div>
 <script>
@@ -60,7 +60,7 @@ function documentHtml(isSolutions){
  </style></head><body>${geladenesDatum&&!isSolutions?deckblattHtml():''}<header><h1>${esc(titel)} – ${fragen.length} Fragen</h1><div class="meta">${punkte} Punkte · Erstellt am ${date} · ${isSolutions?'Nur für die Quizleitung':'Name / Team: ___________________________________'}</div></header>${blocks}</body></html>`;
 }
 function printDocument(isSolutions){
- if(!fragen.length)return;if(geladenesDatum&&!isSolutions&&!bildUrl(deckblatt?.bild)){$('status').textContent='Kein Gewinnerbild für das ausgewählte Pubquiz gefunden. Bitte CMS prüfen.';return;}const popup=window.open('','_blank');if(!popup){$('status').textContent='Pop-up wurde blockiert. Bitte Pop-ups erlauben und erneut klicken.';return;}
+ if(!fragen.length)return;if(geladenesDatum&&!isSolutions&&!bildUrl(deckblatt?.bild)){$('status').textContent='Kein Gewinnerbild des vorherigen Pubquiz gefunden. Bitte CMS prüfen.';return;}const popup=window.open('','_blank');if(!popup){$('status').textContent='Pop-up wurde blockiert. Bitte Pop-ups erlauben und erneut klicken.';return;}
  popup.document.open();popup.document.write(documentHtml(isSolutions));popup.document.close();popup.focus();
  const images=[...popup.document.images];const ready=images.map(image=>image.complete?Promise.resolve():new Promise(resolve=>{image.addEventListener('load',resolve,{once:true});image.addEventListener('error',resolve,{once:true});}));
  Promise.race([Promise.all(ready),new Promise(resolve=>setTimeout(resolve,20000))]).then(()=>{
@@ -69,21 +69,30 @@ function printDocument(isSolutions){
  try{popup.focus();popup.print();}catch(e){$('status').textContent='Druckdialog konnte nicht gestartet werden. Bitte im neuen Tab Strg+P verwenden.';}
  });
 }
+let topics=[];
+function checks(id,items){$(id).innerHTML=items.map(([v,l])=>'<label><input type="checkbox" value="'+v+'"> '+l+'</label>').join('');}
+checks('regions',[['europa','Europa'],['asien','Asien'],['afrika','Afrika'],['nordamerika','Nordamerika'],['suedamerika','Südamerika'],['ozeanien','Ozeanien'],['antarktis','Antarktis']]);
+checks('types',[['flagge','Flaggen'],['hauptstadt','Hauptstädte'],['karte','Landkarten'],['staat','Staaten'],['regierung','Regierungsformen']]);
+function config(){return {themen:topics.map((t,i)=>({key:t.key,anzahl:Number($('topic'+i).value)})),welt:{regionen:[...$('regions').querySelectorAll('input:checked')].map(e=>e.value),typen:[...$('types').querySelectorAll('input:checked')].map(e=>e.value)}};}
+function updateTotal(){const c=config();$('total').textContent=c.themen.reduce((s,t)=>s+t.anzahl,0)+' / 40 Fragen';$('world').hidden=!c.themen.some(t=>t.key==='LaenderQuiz'&&t.anzahl>0);reset();}
+function renderTopics(){ $('topicRows').innerHTML=topics.map((t,i)=>'<label>'+esc(t.titel)+' ('+t.anzahl+' verfügbar)<input type="number" min="0" max="'+Math.min(40,t.anzahl)+'" step="1" value="0" id="topic'+i+'"></label>').join('');$('topicRows').querySelectorAll('input').forEach(e=>e.addEventListener('input',updateTotal));updateTotal();}
 function reset(){fragen=[];deckblatt=null;$('questions').disabled=true;$('solutions').disabled=true;$('preview').innerHTML='';}
-$('mode').addEventListener('change',()=>{$('dateLabel').hidden=$('drawLabel').hidden=$('mode').value!=='pubquiz';reset();$('status').textContent='Bereit. Quiz erstellen.';});
+$('mode').addEventListener('change',()=>{$('dateLabel').hidden=$('drawLabel').hidden=$('mode').value!=='pubquiz';reset();$('custom').hidden=$('mode').value!=='custom';if(!$('custom').hidden){busy(true);$('status').textContent='Lade Themen …';window.parent.postMessage({type:'pdfGeneratorThemen'},'*');}else $('status').textContent='Bereit. Quiz erstellen.';});
 $('quizDate').addEventListener('change',()=>{reset();$('status').textContent='Bereit. Quiz erstellen.';});
 function busy(value){laeuft=value;$('create').disabled=value;$('mode').disabled=value;$('quizDate').disabled=value;}
 $('create').addEventListener('click',()=>{
  if(laeuft)return;angefragtesDatum=$('mode').value==='pubquiz'?$('quizDate').value.replace(/-/g,''):'';
  if($('mode').value==='pubquiz'&&!/^\d{8}$/.test(angefragtesDatum)){$('status').textContent='Bitte ein gültiges Datum wählen.';return;}
- reset();busy(true);$('status').textContent='Lade Fragen …';window.parent.postMessage({type:'pdfGeneratorAnfrage',pubquizId:angefragtesDatum},'*');
+ const cfg=$('mode').value==='custom'?config():null;if(cfg&&cfg.themen.reduce((s,t)=>s+t.anzahl,0)!==40){$('status').textContent='Bitte genau 40 Fragen auswählen.';return;}
+ reset();busy(true);$('status').textContent='Lade Fragen …';window.parent.postMessage({type:'pdfGeneratorAnfrage',pubquizId:angefragtesDatum,config:cfg},'*');
 });
 $('questions').addEventListener('click',()=>printDocument(false));$('solutions').addEventListener('click',()=>printDocument(true));
 window.addEventListener('message',event=>{
  if(event.source!==window.parent)return;const d=event.data||{};
+ if(d.type==='pdfGeneratorThemen'){busy(false);topics=Array.isArray(d.themen)?d.themen:[];renderTopics();$('status').textContent='Bitte 40 Fragen auf die Themen verteilen.';}
  if(d.type==='pdfGeneratorStatus')$('status').textContent=String(d.text||'');
  if(d.type==='pdfGeneratorFehler'){busy(false);reset();$('status').textContent='Fehler: '+String(d.text||'Unbekannt');}
- if(d.type==='pdfGeneratorDaten'){busy(false);fragen=Array.isArray(d.fragen)?d.fragen:[];geladenesDatum=angefragtesDatum;deckblatt=d.deckblatt||null;$('questions').disabled=!fragen.length;$('solutions').disabled=!fragen.length;$('status').textContent=fragen.length?`${fragen.length} Fragen bereit. Du kannst beide PDFs speichern.`:'Keine Fragen gefunden.';$('preview').innerHTML=fragen.length?`${geladenesDatum?'<div style="border:1px solid #ddd;padding:12px;margin-bottom:20px;text-align:center"><strong>Deckblatt</strong>'+deckblattHtml()+'</div>':''}<strong>Vorschau der ersten 3 Fragen</strong>${themenBloecke(fragen.slice(0,3),q=>`<article><strong>${esc(q.nr)}. ${esc(q.frage)}</strong><div>${img(q.bild)}</div></article>`)}`:'';}
+ if(d.type==='pdfGeneratorDaten'){busy(false);fragen=Array.isArray(d.fragen)?d.fragen:[];geladenesDatum=angefragtesDatum;deckblatt=d.deckblatt||null;$('questions').disabled=!fragen.length;$('solutions').disabled=!fragen.length;$('status').textContent=fragen.length?`${fragen.length} Fragen bereit. Du kannst beide PDFs speichern.`:'Keine Fragen gefunden.';$('preview').innerHTML=fragen.length?`<strong>Vorschau der ersten 3 Fragen</strong>${themenBloecke(fragen.slice(0,3),q=>`<article><strong>${esc(q.nr)}. ${esc(q.frage)}</strong><div>${img(q.bild)}</div></article>`)}`:'';}
 });
 })();
 </script></body></html>
