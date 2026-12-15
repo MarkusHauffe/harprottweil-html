@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Die Bretter der Europalette zählen</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#06251e;color:#ffe0a2;font:600 clamp(12px,4vmin,18px) system-ui,sans-serif;display:grid;grid-template:100% / 100%;place-items:center}
+main{width:min(100%,690px);height:min(100%,820px);padding:clamp(4px,2.4vmin,16px);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:1vmin;background:radial-gradient(ellipse at 50% 46%,#174739,#06251e 75%)}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:4px}
+header{border-bottom:1px solid #dcb56966;padding:0 1% 1vmin}
+strong{font:bold clamp(18px,7vmin,34px) Georgia,serif;white-space:nowrap}
+#phase{color:#fff3dc;text-align:right}
+svg{min-height:0;min-width:0;width:100%;height:100%;display:block}
+button{color:inherit;background:#124b38;border:1px solid #e1bc77;border-radius:9px;font:inherit;min-height:clamp(28px,12vmin,46px);padding:0 3%;cursor:pointer}
+button:focus-visible{outline:2px solid white;outline-offset:1px}
+button:disabled{opacity:.55}
+#sum{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:1.04em}
+@media(max-height:215px),(max-width:290px){main{gap:0}button{padding:0 5px}#sum{font-size:11px}body{font-size:11px}}
+</style></head>
+<body><main>
+<header><strong id="count"></strong><span id="phase" aria-live="polite"></span></header>
+<svg viewBox="-840 -700 1680 1400" role="img" aria-label="Europalette mit drei Bodenbrettern, neun grauen Klötzen, drei Querbrettern und fünf Deckbrettern.">
+<defs><radialGradient id="shadow"><stop stop-opacity=".48"/><stop offset="1" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="0" cy="401" rx="783" ry="265" fill="url(#shadow)"/>
+<g id="scene"></g></svg>
+<footer><button id="pause">Pause</button><span id="sum"></span><button id="again">↻ Wiederholen</button></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const boards=[], blocks=[], parts=[];
+const colors=[['#4cd4c3','#239385','#16605c'],['#94bfff','#5287cd','#36558b'],['#ffc76b','#ce843d','#915322']];
+const neutral=['#d0b38b','#a48059','#806249'], grey=['#88958d','#65746d','#495b56'];
+function project(x,y){return [(x-600)*.91-(y-400)*.71,(x-600)*.15+(y-400)*.30]}
+function part(layer,x,y,w,d,z,h,offset,markX,markY){
+ const block=layer<0, number=block?0:boards.length+1;
+ const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+ const pt=(u,v,t=0)=>{let [a,b]=project(x+u,y+v);return [a,b-z-h+t]};
+ let A=pt(0,0),B=pt(w,0),C=pt(w,d),D=pt(0,d),E=pt(w,d,h),F=pt(w,0,h),G=pt(0,d,h);
+ const face=p=>'<polygon points="'+p.join(' ')+'" stroke="#152519" stroke-width="4" stroke-linejoin="round"/>';
+ g.innerHTML=face([D,C,E,G])+face([B,C,E,F])+face([A,B,C,D]);
+ const sides=[...g.children];
+ if(!block){
+  let lines='';
+  for(let i=1;i<=5;i++){
+   let f=i/6,r=w>d, point=(a,b)=>r?pt(w*a,d*b):pt(w*b,d*a);
+   lines+='<path d="M'+point(.02,f)+' Q'+point(.41,f+.09*Math.sin(i+number))+' '+point(.97,f)+'" fill="none" stroke="#573617" stroke-opacity=".23" stroke-width="2"/>';
+  }
+  g.insertAdjacentHTML('beforeend',lines);
+ }
+ $('scene').append(g);
+ const obj={g,sides,layer,number,offset,mark:project(markX||0,markY||0),z:z+h};
+ parts.push(obj);(block?blocks:boards).push(obj);
+}
+const rows=[0,327.5,700], columns=[0,527.5,1055];
+rows.forEach((y,i)=>part(0,0,y,1200,i===1?145:100,0,22,0,337,y+(i===1?72.5:50)));
+rows.forEach((y,i)=>columns.forEach(x=>part(-1,x,y,145,i===1?145:100,22,78,0)));
+columns.forEach(x=>part(1,x,0,145,800,100,22,357,x+72.5,400));
+[0,186.25,327.5,513.75,655].forEach((y,i)=>{let width=i%2?100:145;part(2,0,y,1200,width,122,22,740,600+(2-i)*64,y+width/2)});
+for(const p of boards){
+ const tag=document.createElementNS('http://www.w3.org/2000/svg','g');
+ tag.innerHTML='<circle r="42" fill="#072820" stroke="#ffedbd" stroke-width="4"/><text y="19" text-anchor="middle" fill="white" font-size="54" font-weight="800">'+p.number+'</text>';
+ $('scene').append(tag);p.tag=tag;
+}
+const step=850, start=1350, end=start+11*step;
+let elapsed=0, last=0, running=false, frame, previous=-1;
+function draw(t){
+ const u=Math.min(1,Math.max(0,(t-300)/900)),open=u*u*(3-2*u);
+ const n=Math.max(0,Math.min(11,Math.floor((t-start)/step)+1));
+ const done=t>=end;
+ for(const p of parts){
+  const shift=72+open*(391-p.offset);
+  p.g.setAttribute('transform','translate(0 '+shift+')');
+  const on=p.number>0&&p.number<=n, active=p.number===n&&on&&!done;
+  const c=!p.number?grey:on?colors[p.layer]:neutral;
+  p.sides.forEach((el,i)=>el.setAttribute('fill',c[2-i]));
+  p.sides[2].setAttribute('stroke',active?'#fffbd1':'#19291d');
+  p.sides[2].setAttribute('stroke-width',active?8:4);
+  if(p.tag){
+   p.tag.style.display=on?'':'none';
+   p.tag.setAttribute('transform','translate('+p.mark[0]+' '+(p.mark[1]-p.z+shift)+') scale('+(active?1.15:1)+')');
+  }
+ }
+ if(previous!==n||done){
+  $('count').textContent=n+(n===1?' Brett':' Bretter');
+  $('phase').textContent=done?'Klötze zählen nicht':n===0?'Europalette · EPAL 1':n<=3?'Bodenbretter':n<=6?'Querbretter':'Deckbretter';
+  $('phase').style.color=n&&!done?colors[n<=3?0:n<=6?1:2][0]:'#fff3dc';
+  $('sum').innerHTML=[Math.min(3,n),Math.min(3,Math.max(0,n-3)),Math.max(0,n-6)].map((v,i)=>'<span style="color:'+colors[i][0]+'">'+v+'</span>').join(' + ');
+  previous=n;
+ }
+}
+function tick(now){
+ elapsed=Math.min(end,elapsed+Math.min(100,now-last));last=now;
+ draw(elapsed);
+ if(elapsed<end)frame=requestAnimationFrame(tick);
+ else{running=false;$('pause').disabled=true;$('pause').textContent='Fertig'}
+}
+function run(){
+ cancelAnimationFrame(frame);running=true;last=performance.now();
+ $('pause').disabled=false;$('pause').textContent='Pause';frame=requestAnimationFrame(tick);
+}
+$('again').onclick=()=>{elapsed=0;previous=-1;draw(0);run()};
+$('pause').onclick=()=>{if(!running)return run();running=false;cancelAnimationFrame(frame);$('pause').textContent='Weiter'};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){draw(end);$('pause').disabled=true;$('pause').textContent='Fertig'}
+else{draw(0);run()}
+</script></body></html>
