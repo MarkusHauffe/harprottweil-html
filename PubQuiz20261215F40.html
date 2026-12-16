@@ -1,0 +1,55 @@
+<!doctype html><html lang="de"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>The Harp · Bilderpuzzle 40</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#154836,#04150f);color:#fff7dc;font:15px system-ui;min-height:100dvh;display:grid;place-items:center}main{width:min(96vw,630px, max(300px,80dvh));padding:5px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:6px}h1{font: bold 24px Georgia;margin:0;color:#ffcf77}small{color:#efc575;letter-spacing:2px}p{margin:8px 0;min-height:4.3em}section{display:grid;grid-template-columns:repeat(7,1fr);background:#8c8978;gap:1px;border:2px solid #dcb365;margin:6px 0}button{cursor:pointer;background:#164838;border:1px solid #bd995a;border-radius:8px;padding:9px;color:inherit;font:inherit;touch-action:manipulation}section button{padding:0;aspect-ratio:1;border:0;border-radius:0;background:#f9f4e5;color:#908971;position:relative}canvas{width:100%;height:100%;display:block;position:absolute;inset:0}button:disabled{cursor:default}#pool button:disabled{background:#113529;color:#739182}.fixed:after{content:"";position:absolute;inset:0;border:2px solid #265af7}.chosen:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 4px #f59300;background:#ffb00030}footer button{font-size:14px}#check{background:#fac870;color:#14251c;font-weight:bold}dialog{background:#103326;color:white;border:1px solid gold;border-radius:12px}dialog::backdrop{background:#0009}pre{user-select:all;line-height:1.6}
+main{width:min(99vw,calc((100dvh - 70px)*.875),630px);padding:0}header{font-size:13px;height:20px}section{margin:3px 0}footer button{padding:4px 7px;font-size:13px}body{margin:0}#msg{color:#ffd891}
+footer{font-size:12px;white-space:nowrap}@media(max-height:330px){footer span{display:none}}</style><main><header><b id=count></b><span id=msg aria-live=polite>Bild lädt …</span></header>
+<section id=pool aria-label="Teile"></section><section id=grid aria-label="Spielfeld"></section>
+<footer><button id=undo>Zurück</button><span>Blau = fest</span><button id=reset>Neustart</button></footer></main>
+<script>
+const ids=[14,3,27,6,21,12,5,20,17,8,25,10,1,23,7,22,2,19,16,13,11,26,9,24,18,15,4,28],start=Array(28).fill(0),historyList=[];
+Object.assign(start,{0:6,1:3,8:28,11:10,14:20,25:8});
+let board=start.slice(),sel=0,img=new Image();
+function pick(n,i){
+ if(!sel){sel=n;return draw()}
+ if(sel===n&&i<0){sel=0;return draw()}
+ if(i<0){sel=n;return draw()}
+ historyList.push(board.slice());
+ let old=board.indexOf(sel);
+ if(old>=0)board[old]=n;
+ board[i]=old===i?0:sel;sel=0;draw()
+}
+function draw(send=true){
+ if(send&&key&&!locked)parent.postMessage({type:'teileAntwort',key,board},'*');
+ count.textContent=board.filter(Boolean).length+' / 28';
+ msg.textContent=locked?'Abgegeben':sel?'Teil '+sel+' → Ziel antippen':'Teil antippen';
+ reset.disabled=locked;
+ undo.disabled=locked||!historyList.length;
+ for(let area of [pool,grid]){
+ area.replaceChildren();
+ (area===pool?ids:board).forEach((n,i)=>{
+ let b=document.createElement('button'),used=area===pool&&board.includes(n);
+ b.disabled=locked||used||area===grid&&!!start[i];
+ b.className=area===grid&&start[i]?'fixed':sel&&sel===n&&!used?'chosen':'';
+ b.setAttribute('aria-label',(area===grid?'Feld '+(i+1)+' ':'')+(n?'Teil '+n:'leer'));
+ if(used||!n)b.textContent=used?'✓':i+1;
+ else{
+ const c=document.createElement('canvas'),j=ids.indexOf(n);c.width=c.height=144;
+ c.getContext('2d').drawImage(img,[125,286,449,610,772,933,1095][j%7],[45,204,361,519][Math.floor(j/7)],139,138,0,0,144,144);b.append(c)}
+ b.onclick=()=>pick(n,area===pool?-1:i);area.append(b)
+ })}}
+undo.onclick=()=>{board=historyList.pop();sel=0;draw()};
+reset.onclick=()=>{historyList.push(board.slice());board=start.slice();sel=0;draw()};
+
+let key='',locked=true;
+addEventListener('message',e=>{
+ const d=e.data;
+ if(e.source!==parent||d?.type!=='teileStand'||!img.naturalWidth)return;
+ if(key!==d.key||locked!==d.locked){
+   historyList.length=0;sel=0;
+   key=d.key;locked=d.locked;board=d.board||start.slice();draw(false);
+ }
+});
+img.onload=()=>{draw(false);parent.postMessage({type:'teileReady'},'*')};
+img.onerror=()=>msg.textContent='Bild nicht verfügbar';
+img.src='https://static.wixstatic.com/media/5e750d_02f498b1966241fcaaf13bda9c8dac30~mv2.png';
+</script></html>
