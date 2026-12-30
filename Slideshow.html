@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+  }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    overflow: hidden;
+  }
+
+  #slide,
+  #video {
+    position: absolute;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    object-fit: contain;
+    background: #000;
+    opacity: 0;
+    transition: opacity 220ms linear;
+    pointer-events: none;
+  }
+
+  #slide.visible,
+  #video.visible {
+    opacity: 1;
+  }
+
+  #start {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: 260px;
+    height: 70px;
+    font-size: 22px;
+    border: 0;
+    border-radius: 12px;
+    cursor: pointer;
+    z-index: 10;
+    background: white;
+    color: black;
+  }
+
+  #start:focus {
+    background: red;
+    color: white;
+    outline: none;
+  }
+
+  #start:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+
+  #status {
+    position: fixed;
+    left: 18px;
+    bottom: 18px;
+    max-width: calc(100vw - 36px);
+    color: white;
+    background: rgba(0,0,0,0.65);
+    padding: 8px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    z-index: 20;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <img id="slide" alt="">
+  <video id="video" muted playsinline webkit-playsinline preload="auto"></video>
+</div>
+
+<button id="start" disabled>Lade Medien...</button>
+<div id="status"></div>
+
+<script>
+  let slides = [];
+  let index = 0;
+  let timeoutId = null;
+
+  let running = false;
+  let slideToken = 0;
+
+  const img = document.getElementById("slide");
+  const video = document.getElementById("video");
+  const btn = document.getElementById("start");
+  const statusBox = document.getElementById("status");
+
+  function status(text) {
+    if (!text) {
+      statusBox.style.display = "none";
+      statusBox.textContent = "";
+      return;
+    }
+    console.log(text);
+    statusBox.textContent = text;
+    statusBox.style.display = "block";
+  }
+
+  function showStartButton(text) {
+    btn.style.display = "block";
+    btn.disabled = false;
+    btn.textContent = text || "Diashow starten";
+    setTimeout(() => btn.focus(), 200);
+  }
+
+  function hideStartButton() {
+    btn.style.display = "none";
+  }
+
+  function normalizeSlides(incomingSlides) {
+    if (!Array.isArray(incomingSlides)) return [];
+
+    return incomingSlides
+      .map(item => ({
+        image: item && item.image ? String(item.image) : null,
+        video: item && item.video ? String(item.video) : null,
+        duration: Number(item && item.duration) || 5000
+      }))
+      .filter(item => item.image || item.video);
+  }
+
+  window.onload = () => {
+    setTimeout(() => btn.focus(), 500);
+  };
+
+  window.onmessage = (event) => {
+    if (event.source !== parent || !event.data || !event.data.slides) return;
+
+    slides = normalizeSlides(event.data.slides);
+    index %= slides.length || 1;
+    if (!slides.length && running) stopSlideshow();
+
+    if (slides.length) {
+      btn.disabled = false;
+      btn.textContent = "Diashow starten";
+      status("");
+    } else {
+      btn.disabled = true;
+      btn.textContent = "Keine Medien";
+      status("Keine aktiven Bilder oder Videos im CMS gefunden.");
+    }
+  };
+
+  btn.onclick = async () => {
+    if (!slides.length) {
+      status("Noch keine Medien vom CMS erhalten. Bitte kurz warten.");
+      return;
+    }
+
+    try {
+      await document.documentElement.requestFullscreen();
+    } catch (e) {
+      console.log("Fullscreen nicht möglich:", e);
+    }
+
+    hideStartButton();
+    status("");
+    running = true;
+    index = 0;
+    showSlide();
+  };
+
+  function clearTimer() {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
+    }
+  }
+
+  function resetVideo() {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.classList.remove("visible");
+    video.ontimeupdate = null;
+    video.onplaying = null;
+    video.onended = null;
+    video.onerror = null;
+  }
+
+  function hideAllMedia() {
+    img.classList.remove("visible");
+    video.classList.remove("visible");
+  }
+
+  function stopSlideshow() {
+    running = false;
+    slideToken++;
+    clearTimer();
+    resetVideo();
+    img.removeAttribute("src");
+    hideAllMedia();
+    status("");
+    showStartButton("Diashow starten");
+  }
+
+  function goNext() {
+    if (!running || !slides.length) return;
+    index = (index + 1) % slides.length;
+    showSlide();
+  }
+
+  function showSlide() {
+    if (!running || !slides.length) return;
+
+    clearTimer();
+    slideToken++;
+    const myToken = slideToken;
+
+    img.onload = img.onerror = null;
+    const current = slides[index];
+    hideAllMedia();
+    resetVideo();
+
+    if (current.video) {
+      playVideo(current, myToken);
+      return;
+    }
+
+    if (current.image) {
+      showImage(current.image, current.duration, myToken);
+      return;
+    }
+
+    goNext();
+  }
+
+  function showImage(src, duration, token) {
+    img.onload = () => {
+      if (token !== slideToken || !running) return;
+      img.classList.add("visible");
+    };
+
+    img.onerror = () => {
+      if (token !== slideToken || !running) return;
+      status("Bild konnte nicht geladen werden. Springe weiter...");
+      clearTimer();
+      timeoutId = setTimeout(() => {
+        if (token !== slideToken || !running) return;
+        status("");
+        goNext();
+      }, 1000);
+    };
+
+    img.src = src;
+
+    timeoutId = setTimeout(() => {
+      if (token !== slideToken || !running) return;
+      goNext();
+    }, duration);
+  }
+
+
+  function playVideo(current, token) {
+    let finished = false;
+    const active = () => running && token === slideToken && !finished;
+    function finish(failed) {
+      if (!active()) return;
+      finished = true;
+      clearTimer();
+      resetVideo();
+      if (failed && current.image) showImage(current.image, current.duration, token);
+      else if (failed) timeoutId = setTimeout(goNext, 1000);
+      else goNext();
+    }
+    function watchdog() {
+      if (!active()) return;
+      clearTimer();
+      timeoutId = setTimeout(() => finish(true), 8000);
+    }
+    video.muted = true;
+    video.onended = () => finish(false);
+    video.onerror = () => finish(true);
+    video.onplaying = () => {
+      if (active()) video.classList.add("visible");
+    };
+    video.ontimeupdate = watchdog;
+    watchdog();
+    video.src = current.video;
+    video.play().catch(() => finish(true));
+  }
+
+  parent.postMessage({type:"harp-player-ready"}, "*");
+
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement && running) {
+      stopSlideshow();
+    }
+  });
+
+  setInterval(() => {
+    window.scrollBy(0, 1);
+    window.scrollBy(0, -1);
+  }, 60000);
+</script>
+
+</body>
+</html>
