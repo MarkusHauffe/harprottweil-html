@@ -43,6 +43,26 @@ dialog dl div{grid-template-columns:42% 1fr}dialog dt{display:flex;align-items:c
 dialog .intro .bottle{flex:0 0 26%;height:min(32vw,145px)}
 .product .bottle img,dialog .intro .bottle img{position:absolute;left:50%;width:auto;max-width:none;margin:0}
 </style>
+<script>
+if(window.self!==window.top||new URLSearchParams(location.search).get('app')==='1'){
+ document.documentElement.classList.add('hosted');
+ if(window.self!==window.top)document.documentElement.classList.add('wixFrame');
+}
+</script>
+<style>
+html{scrollbar-color:#bf9753 #061710;scrollbar-width:thin}
+::-webkit-scrollbar{width:7px;height:7px}
+::-webkit-scrollbar-track{background:#061710}
+::-webkit-scrollbar-thumb{background:#be9350;border-radius:8px}
+html.wixFrame,html.wixFrame body{background:transparent}
+html.wixFrame body:before{background:#03150ce0}
+.hosted main>header{display:none}
+.hosted #search{display:flex!important;position:sticky;top:0;z-index:4;align-items:center;gap:6px;padding:5px;margin:0 2px;background:#061710;box-shadow:0 -8px 0 8px #061710}
+.hosted #search input{flex:1;min-width:0;font:16px sans-serif;padding:9px 6px}
+.hosted #search button{margin:0;padding:0 5px;min-height:40px;font-size:18px;color:#ffca73}
+.hosted #search #all{font-size:0}
+.hosted #search #all:after{content:"Alle";font-size:18px}
+</style>
 <main><header><button aria-label="Zum Anfang" id="home"><img src="https://static.wixstatic.com/media/5e750d_8d02d3bde6134b8b9201c7e59d5c3ba2~mv2.png" alt=""></button><b>Drinks &amp; More</b><button aria-label="Menü und Suche" id="menu" aria-expanded="false">☰</button></header>
 <div id="search" hidden><input type="search" placeholder="Getränk suchen …" aria-label="Getränk suchen"><button id="all">Alle anzeigen</button><button id="offers">Angebote</button></div>
 <section id="promo"></section><nav aria-label="Kategorien"></nav><div id="subnav" role="group" aria-label="Unterkategorien" hidden></div><section id="list"></section>
@@ -131,6 +151,7 @@ nav button{font-size:22px}
 </style>
 <script>
 async function loadCard(){
+ if(document.documentElement.classList.contains('hosted')) document.getElementById('search').hidden=false;
  const aborter=new AbortController();
  const timeout=setTimeout(()=>aborter.abort(),10000);
  try{
@@ -309,7 +330,7 @@ function render(){
  $('#list').innerHTML=html||'<div id="empty">'+(q?'Keine Treffer':'Aktuell keine Artikel verfügbar')+'<br><button onclick="selectCat(0)">Alle anzeigen</button></div>';
  bindWhiskey();[...$('nav').children].forEach((el,i)=>el.setAttribute('aria-pressed',String(i===cat)));
 }
-function toggle(open){if(!open&&$("input").value){$("input").value="";$("nav").hidden=$("#promo").hidden=false;render()}$('#search').hidden=!open;$('#menu').setAttribute('aria-expanded',String(open));if(open){scrollTo(0,0);$('input').focus()}}
+function toggle(open){if(!open&&$("input").value){$("input").value="";$("nav").hidden=$("#promo").hidden=false;render()}$('#search').hidden=!open&&!document.documentElement.classList.contains('hosted');$('#menu').setAttribute('aria-expanded',String(open));if(open){scrollTo(0,0);$('input').focus()}}
 function selectCat(i){$('nav').hidden=$('#promo').hidden=false;subcat='';cat=i;$('input').value='';toggle(false);render();($('#subnav').hidden?$('#list'):$('nav')).scrollIntoView({block:'start'})}
 [...$('nav').children].forEach((el,i)=>el.onclick=()=>selectCat(i));
 $('#menu').onclick=()=>toggle($('#search').hidden);
